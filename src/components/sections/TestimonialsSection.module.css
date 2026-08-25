@@ -119,8 +119,8 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 28rem;
-  padding: var(--space-48) var(--space-32) var(--space-4);
+  min-height: 29rem;
+  padding: var(--space-16) var(--space-32) var(--space-4);
 }
 
 .quote {
@@ -140,7 +140,7 @@
 }
 
 .attribution {
-  margin-top: var(--space-24);
+  margin-top: var(--space-8);
 }
 
 .author {
@@ -179,12 +179,12 @@
 @media (max-width: 992px) {
   .card,
   .cardContent {
-    min-height: 24rem;
+    min-height: 25rem;
     border-radius: 28px;
   }
 
   .cardContent {
-    padding: var(--space-32) var(--space-24) var(--space-24);
+    padding: var(--space-24) var(--space-24) var(--space-24);
   }
 
   .heading {
@@ -203,12 +203,12 @@
 
   .card,
   .cardContent {
-    min-height: 22rem;
+    min-height: 24rem;
     border-radius: 24px;
   }
 
   .cardContent {
-    padding: var(--space-32) var(--space-24) var(--space-24);
+    padding: var(--space-24) var(--space-24) var(--space-24);
   }
 
   .heading {
@@ -218,7 +218,10 @@
 
 @media (max-width: 480px) {
   .cardContent {
-    padding: var(--space-24) var(--space-16) var(--space-16);
+    padding: var(--space-16) var(--space-16) var(--space-16);
+  }
+  .quote p {
+    font-size: 0.85rem;
   }
 
   .logo {

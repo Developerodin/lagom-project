@@ -15,9 +15,9 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <>
-      <FoundersDeskSection />
       <AboutHeroBanner />
       <TheStudioSection />
+      <FoundersDeskSection />
       <OurServicesSection variant="dark" loraTitle />
       <OurProcessSection loraTitle />
       <AboutCtaSection />

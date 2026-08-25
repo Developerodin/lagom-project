@@ -33,7 +33,7 @@ const nextConfig: NextConfig = {
     // Serve AVIF/WebP to browsers that support them, with automatic
     // fallback to the original JPEG/PNG for older browsers.
     formats: ["image/avif", "image/webp"],
-    qualities: [75, 100],
+    qualities: [75, 90, 100],
     // Cache optimized images at the CDN edge for a year so repeat visits
     // in any region are served without re-optimization.
     minimumCacheTTL: 31536000,
