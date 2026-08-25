@@ -11,8 +11,6 @@ export function AboutHeroBanner() {
           src={aboutHeroContent.image}
           alt={aboutHeroContent.alt}
           fill
-          priority
-          fetchPriority="high"
           unoptimized
           decoding="async"
           sizes="100vw"

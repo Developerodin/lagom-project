@@ -25,9 +25,10 @@ export function FoundersDeskSection() {
                 <Image
                   src={image.src}
                   alt={image.alt}
-                  fill
-                  sizes="(min-width: 769px) 22rem, 20rem"
-                  loading="lazy"
+                  width={image.src.width}
+                  height={image.src.height}
+                  sizes="(min-width: 769px) 18rem, 16rem"
+                  priority
                   decoding="async"
                   className={styles.image}
                 />

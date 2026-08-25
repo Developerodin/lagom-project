@@ -258,12 +258,8 @@ export function RevealText(props: RevealTextProps) {
           });
 
           return (
-            <span key={`cluster-${clusterIndex}`}>
-              {cluster.length > 1 ? (
-                <span className={styles.keepTogether}>{nodes}</span>
-              ) : (
-                nodes
-              )}
+            <span key={`cluster-${clusterIndex}`} className={styles.keepTogether}>
+              {nodes}
               {clusterIndex < clusters.length - 1 ? (
                 <span className={styles.wordSpace}> </span>
               ) : null}

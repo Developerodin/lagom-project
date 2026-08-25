@@ -23,7 +23,10 @@ export function TestimonialsCarousel({ testimonials }: TestimonialsCarouselProps
   const [isMobile, setIsMobile] = useState(false);
   const [paused, setPaused] = useState(false);
   const trackRef = useRef<HTMLUListElement>(null);
+  const currentIndexRef = useRef(0);
   const reducedMotion = useRef(false);
+
+  currentIndexRef.current = currentIndex;
 
   useEffect(() => {
     reducedMotion.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -39,9 +42,41 @@ export function TestimonialsCarousel({ testimonials }: TestimonialsCarouselProps
   const needsSliding = testimonials.length > visibleCount;
   const maxIndex = needsSliding ? testimonials.length - visibleCount : 0;
 
+  const getSlideWidth = useCallback(() => {
+    const track = trackRef.current;
+    if (!track) return 0;
+    const slide = track.querySelector("li");
+    return slide?.getBoundingClientRect().width ?? track.clientWidth;
+  }, []);
+
+  const scrollToIndex = useCallback(
+    (index: number, behavior: ScrollBehavior = "smooth") => {
+      const track = trackRef.current;
+      if (!track) return;
+      const slideWidth = getSlideWidth();
+      if (slideWidth === 0) return;
+      track.scrollTo({
+        left: index * slideWidth,
+        behavior: reducedMotion.current ? "auto" : behavior,
+      });
+    },
+    [getSlideWidth],
+  );
+
+  const goToIndex = useCallback(
+    (index: number) => {
+      setCurrentIndex(index);
+      if (isMobile) {
+        scrollToIndex(index);
+      }
+    },
+    [isMobile, scrollToIndex],
+  );
+
   const advance = useCallback(() => {
-    setCurrentIndex((prev) => (prev >= maxIndex ? 0 : prev + 1));
-  }, [maxIndex]);
+    const next = currentIndexRef.current >= maxIndex ? 0 : currentIndexRef.current + 1;
+    goToIndex(next);
+  }, [maxIndex, goToIndex]);
 
   useEffect(() => {
     if (!needsSliding || paused || reducedMotion.current) return;
@@ -49,9 +84,34 @@ export function TestimonialsCarousel({ testimonials }: TestimonialsCarouselProps
     return () => clearInterval(id);
   }, [needsSliding, paused, advance]);
 
-  const slidePercent = isMobile
-    ? currentIndex * 100
-    : currentIndex * (100 / visibleCount);
+  useEffect(() => {
+    if (currentIndex > maxIndex) {
+      setCurrentIndex(maxIndex);
+    }
+  }, [currentIndex, maxIndex]);
+
+  useEffect(() => {
+    if (isMobile) {
+      scrollToIndex(currentIndexRef.current, "auto");
+      return;
+    }
+    trackRef.current?.scrollTo({ left: 0, behavior: "auto" });
+  }, [isMobile, scrollToIndex]);
+
+  const handleTrackScroll = useCallback(() => {
+    if (!isMobile) return;
+    const track = trackRef.current;
+    if (!track) return;
+    const slideWidth = getSlideWidth();
+    if (slideWidth === 0) return;
+    const nextIndex = Math.round(track.scrollLeft / slideWidth);
+    const clamped = Math.max(0, Math.min(nextIndex, maxIndex));
+    if (clamped !== currentIndexRef.current) {
+      setCurrentIndex(clamped);
+    }
+  }, [isMobile, maxIndex, getSlideWidth]);
+
+  const slidePercent = isMobile ? 0 : currentIndex * (100 / visibleCount);
 
   return (
     <div
@@ -64,10 +124,15 @@ export function TestimonialsCarousel({ testimonials }: TestimonialsCarouselProps
       <ul
         ref={trackRef}
         className={styles.track}
-        style={{
-          transform: `translateX(-${slidePercent}%)`,
-          transition: "transform 0.5s ease",
-        }}
+        onScroll={isMobile ? handleTrackScroll : undefined}
+        style={
+          isMobile
+            ? undefined
+            : {
+                transform: `translateX(-${slidePercent}%)`,
+                transition: "transform 0.5s ease",
+              }
+        }
       >
         {testimonials.map((testimonial) => (
           <li
@@ -84,6 +149,7 @@ export function TestimonialsCarousel({ testimonials }: TestimonialsCarouselProps
                 sizes="(max-width: 768px) 100vw, 33vw"
                 loading="lazy"
                 decoding="async"
+                draggable={false}
                 aria-hidden={testimonial.bgImageAlt ? undefined : true}
               />
               <div className={styles.cardOverlay} aria-hidden="true" />
@@ -103,6 +169,7 @@ export function TestimonialsCarousel({ testimonials }: TestimonialsCarouselProps
                     sizes="(max-width: 768px) 120px, 160px"
                     loading="lazy"
                     decoding="async"
+                    draggable={false}
                   />
                 </div>
               </div>
@@ -117,7 +184,7 @@ export function TestimonialsCarousel({ testimonials }: TestimonialsCarouselProps
             <button
               key={i}
               className={`${styles.dot} ${i === currentIndex ? styles.dotActive : ""}`}
-              onClick={() => setCurrentIndex(i)}
+              onClick={() => goToIndex(i)}
               aria-label={`Go to slide ${i + 1}`}
             />
           ))}

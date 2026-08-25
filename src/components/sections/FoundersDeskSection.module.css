@@ -39,22 +39,13 @@
 }
 
 .imageWrap {
-  position: relative;
   width: 100%;
   max-width: 18rem;
-  aspect-ratio: 1 / 1;
-  overflow: hidden;
-  border-radius: var(--space-12);
-  background-color: color-mix(
-    in srgb,
-    var(--color-primary) 12%,
-    var(--color-accent)
-  );
 }
 
 .image {
-  object-fit: cover;
-  object-position: center;
+  width: 100%;
+  height: auto;
 }
 
 .textCol {
