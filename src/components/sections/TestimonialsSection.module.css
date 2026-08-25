@@ -16,9 +16,9 @@
 }
 
 .carousel {
-  overflow: hidden;
+  overflow: visible;
   width: 100%;
-  /* Room for scale(1.03) trans6lateY(-6px) without clipping at top/bottom */
+  /* Room for scale(1.03) translateY(-6px) without clipping at top/bottom */
   padding-block: 0.75rem;
   margin-block: 0.5rem;
 }
@@ -28,13 +28,40 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  user-select: none;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.trackScrollable {
+  cursor: grab;
+}
+
+.trackIsDragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+}
+
+.trackIsDragging .card:hover {
+  transform: none;
 }
 
 .slide {
   min-width: 0;
   box-sizing: border-box;
+  flex: 0 0 calc(100% / 3);
   padding: 0 calc(var(--grid-gap-column) / 2);
-
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
 
 .dots {
@@ -65,15 +92,8 @@
   min-height: 28rem;
   border-radius: 32px;
   box-shadow: 0 0 0 rgba(193, 66, 66, 0);
-  transition:
-    transform var(--transition),
-    box-shadow var(--transition);
 }
 
-.card:hover {
-  transform: scale(1.03) translateY(-6px);
-
-}
 
 .cardBg {
   object-fit: cover;
@@ -107,12 +127,28 @@
   margin: 0;
 }
 
+.quote p,
+.author {
+  color: #fff;
+  text-shadow: 0 0 10px rgba(0, 0, 0, 0.75);
+}
+
 .quote p {
   margin: 0;
   font-family: var(--font-body);
   font-size: 1rem;
-  color: #fff;
-  text-shadow: 0 0 10px rgba(0, 0, 0, 0.75);
+}
+
+.attribution {
+  margin-top: var(--space-24);
+}
+
+.author {
+  font-family: var(--font-heading);
+  font-size: var(--text-small);
+  font-weight: 600;
+  font-style: normal;
+  letter-spacing: 0.02em;
 }
 
 
@@ -157,31 +193,12 @@
 }
 
 @media (max-width: 768px) {
-  .carousel {
-    overflow: visible;
-  }
-
   .track {
     gap: 0;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    overscroll-behavior-x: contain;
-    touch-action: pan-x pan-y;
-    transform: none !important;
-    transition: none !important;
-  }
-
-  .track::-webkit-scrollbar {
-    display: none;
   }
 
   .slide {
-    flex: 0 0 100% !important;
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
+    flex: 0 0 100%;
   }
 
   .card,

@@ -7,6 +7,7 @@ import styles from "./TestimonialsSection.module.css";
 type Testimonial = {
   id: string;
   quote: string;
+  author: string;
   logoUrl: string;
   logoAlt: string | null;
   company: string | null;
@@ -18,6 +19,14 @@ interface TestimonialsCarouselProps {
   testimonials: Testimonial[];
 }
 
+type DragState = {
+  active: boolean;
+  moved: boolean;
+  pointerId: number;
+  startX: number;
+  startScroll: number;
+};
+
 export function TestimonialsCarousel({ testimonials }: TestimonialsCarouselProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
@@ -25,6 +34,13 @@ export function TestimonialsCarousel({ testimonials }: TestimonialsCarouselProps
   const trackRef = useRef<HTMLUListElement>(null);
   const currentIndexRef = useRef(0);
   const reducedMotion = useRef(false);
+  const drag = useRef<DragState>({
+    active: false,
+    moved: false,
+    pointerId: -1,
+    startX: 0,
+    startScroll: 0,
+  });
 
   currentIndexRef.current = currentIndex;
 
@@ -55,8 +71,9 @@ export function TestimonialsCarousel({ testimonials }: TestimonialsCarouselProps
       if (!track) return;
       const slideWidth = getSlideWidth();
       if (slideWidth === 0) return;
+      const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
       track.scrollTo({
-        left: index * slideWidth,
+        left: Math.min(index * slideWidth, maxScroll),
         behavior: reducedMotion.current ? "auto" : behavior,
       });
     },
@@ -66,11 +83,9 @@ export function TestimonialsCarousel({ testimonials }: TestimonialsCarouselProps
   const goToIndex = useCallback(
     (index: number) => {
       setCurrentIndex(index);
-      if (isMobile) {
-        scrollToIndex(index);
-      }
+      scrollToIndex(index);
     },
-    [isMobile, scrollToIndex],
+    [scrollToIndex],
   );
 
   const advance = useCallback(() => {
@@ -91,15 +106,16 @@ export function TestimonialsCarousel({ testimonials }: TestimonialsCarouselProps
   }, [currentIndex, maxIndex]);
 
   useEffect(() => {
-    if (isMobile) {
-      scrollToIndex(currentIndexRef.current, "auto");
-      return;
-    }
-    trackRef.current?.scrollTo({ left: 0, behavior: "auto" });
-  }, [isMobile, scrollToIndex]);
+    const track = trackRef.current;
+    if (!track) return;
+
+    const align = () => scrollToIndex(currentIndexRef.current, "auto");
+    const observer = new ResizeObserver(align);
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, [scrollToIndex]);
 
   const handleTrackScroll = useCallback(() => {
-    if (!isMobile) return;
     const track = trackRef.current;
     if (!track) return;
     const slideWidth = getSlideWidth();
@@ -109,30 +125,85 @@ export function TestimonialsCarousel({ testimonials }: TestimonialsCarouselProps
     if (clamped !== currentIndexRef.current) {
       setCurrentIndex(clamped);
     }
-  }, [isMobile, maxIndex, getSlideWidth]);
+  }, [maxIndex, getSlideWidth]);
 
-  const slidePercent = isMobile ? 0 : currentIndex * (100 / visibleCount);
+  const endDrag = (pointerId: number) => {
+    const state = drag.current;
+    if (!state.active || state.pointerId !== pointerId) return;
+
+    const track = trackRef.current;
+    state.active = false;
+    track?.classList.remove(styles.trackIsDragging);
+    if (track?.hasPointerCapture(pointerId)) {
+      track.releasePointerCapture(pointerId);
+    }
+
+    if (track && state.moved) {
+      const slideWidth = getSlideWidth();
+      if (slideWidth > 0) {
+        const index = Math.max(
+          0,
+          Math.min(Math.round(track.scrollLeft / slideWidth), maxIndex),
+        );
+        goToIndex(index);
+      }
+    }
+
+    setPaused(false);
+  };
 
   return (
     <div
       className={styles.carousel}
       onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      onMouseLeave={() => {
+        if (!drag.current.active) setPaused(false);
+      }}
       onTouchStart={() => setPaused(true)}
-      onTouchEnd={() => setPaused(false)}
+      onTouchEnd={() => {
+        if (!drag.current.active) setPaused(false);
+      }}
     >
       <ul
         ref={trackRef}
-        className={styles.track}
-        onScroll={isMobile ? handleTrackScroll : undefined}
-        style={
-          isMobile
-            ? undefined
-            : {
-                transform: `translateX(-${slidePercent}%)`,
-                transition: "transform 0.5s ease",
-              }
-        }
+        className={`${styles.track} ${needsSliding ? styles.trackScrollable : ""}`}
+        onScroll={handleTrackScroll}
+        onPointerDown={(event) => {
+          if (!needsSliding || event.pointerType !== "mouse" || event.button !== 0) {
+            return;
+          }
+          const track = trackRef.current;
+          if (!track) return;
+
+          setPaused(true);
+          drag.current = {
+            active: true,
+            moved: false,
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startScroll: track.scrollLeft,
+          };
+          track.classList.add(styles.trackIsDragging);
+          track.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={(event) => {
+          const state = drag.current;
+          if (!state.active || state.pointerId !== event.pointerId) return;
+          const track = trackRef.current;
+          if (!track) return;
+
+          const dx = event.clientX - state.startX;
+          if (Math.abs(dx) > 4) state.moved = true;
+          track.scrollLeft = state.startScroll - dx;
+        }}
+        onPointerUp={(event) => endDrag(event.pointerId)}
+        onPointerCancel={(event) => endDrag(event.pointerId)}
+        onClickCapture={(event) => {
+          if (!drag.current.moved) return;
+          event.preventDefault();
+          event.stopPropagation();
+          drag.current.moved = false;
+        }}
       >
         {testimonials.map((testimonial) => (
           <li
@@ -157,6 +228,11 @@ export function TestimonialsCarousel({ testimonials }: TestimonialsCarouselProps
               <div className={styles.cardContent}>
                 <blockquote className={styles.quote}>
                   <p>{testimonial.quote}</p>
+                  {testimonial.author ? (
+                    <footer className={styles.attribution}>
+                      <cite className={styles.author}>{testimonial.author}</cite>
+                    </footer>
+                  ) : null}
                 </blockquote>
 
                 <div className={styles.logoWrap}>
@@ -178,7 +254,7 @@ export function TestimonialsCarousel({ testimonials }: TestimonialsCarouselProps
         ))}
       </ul>
 
-      {needsSliding && (
+      {needsSliding ? (
         <div className={styles.dots}>
           {Array.from({ length: maxIndex + 1 }).map((_, i) => (
             <button
@@ -189,7 +265,7 @@ export function TestimonialsCarousel({ testimonials }: TestimonialsCarouselProps
             />
           ))}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
