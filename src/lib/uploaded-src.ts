@@ -1,20 +1,13 @@
 /**
  * Decide when CmsImage should skip `/_next/image`.
  *
- * Raster disk uploads (`/api/uploads/*.webp|jpg|png`) go through the optimizer.
- * SVGs and leftover Vercel Blob URLs stay unoptimized so they still render
- * without hostname config or SVG optimizer footguns.
+ * CMS disk uploads (`/api/uploads/...`) are stored as original bytes and
+ * served unoptimized so the browser receives the same file. Leftover
+ * Vercel Blob URLs also stay unoptimized so they still render without
+ * hostname config.
  */
 export function shouldSkipImageOptimizer(src: string): boolean {
-  if (isLegacyVercelBlobSrc(src)) {
-    return true;
-  }
-
-  if (isUserUploadedSrc(src) && isSvgSrc(src)) {
-    return true;
-  }
-
-  return false;
+  return isLegacyVercelBlobSrc(src) || isUserUploadedSrc(src);
 }
 
 /** Same-origin disk uploads under `/api/uploads/...`. */
@@ -28,17 +21,6 @@ export function isUserUploadedSrc(src: string): boolean {
     return url.pathname.startsWith("/api/uploads/");
   } catch {
     return false;
-  }
-}
-
-function isSvgSrc(src: string): boolean {
-  try {
-    const path = src.startsWith("http")
-      ? new URL(src).pathname
-      : src.split("?")[0];
-    return path.toLowerCase().endsWith(".svg");
-  } catch {
-    return src.toLowerCase().includes(".svg");
   }
 }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 /**
  * End-to-end test: generate a ~40MB JPEG, upload through the admin API,
- * assert the server transcodes to a small WebP (≤1920px), verify fail-closed
+ * assert the original bytes and dimensions are stored, verify fail-closed
  * on a corrupt payload, and check that no 0-byte image cache files appear.
  *
  * Also covers: unauthenticated 401, SVG passthrough, type rejection.
@@ -13,6 +13,7 @@
  * Snapshots and restores the admin password hash so it does not need ADMIN_PASSWORD.
  */
 import { execSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readdir, stat, unlink, mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -182,7 +183,7 @@ async function main() {
     const config = await configRes.json();
     console.log("Upload config:", config);
 
-    console.log("\n=== Step 5: Upload the 40MB file (expect WebP ≤1920) ===");
+    console.log("\n=== Step 5: Upload the 40MB file (expect original JPEG) ===");
     const fileBytes = await readFile(FIXTURE);
     const fileBlob = new Blob([fileBytes], { type: "image/jpeg" });
     const formData = new FormData();
@@ -206,14 +207,14 @@ async function main() {
     console.log("Upload URL:", uploadedUrl);
     console.log("Dimensions:", width, "×", height);
 
-    if (!uploadedUrl.endsWith(".webp")) {
-      throw new Error(`Expected .webp URL, got: ${uploadedUrl}`);
+    if (!uploadedUrl.endsWith(".jpg")) {
+      throw new Error(`Expected .jpg URL, got: ${uploadedUrl}`);
     }
     if (typeof width !== "number" || typeof height !== "number") {
       throw new Error("Expected numeric width/height from upload API.");
     }
-    if (width > 1920 || height > 1920) {
-      throw new Error(`Long edge exceeds 1920: ${width}×${height}`);
+    if (width !== 6000 || height !== 6000) {
+      throw new Error(`Expected 6000×6000 original, got: ${width}×${height}`);
     }
 
     const filename = uploadedUrl.split("/").pop();
@@ -221,17 +222,17 @@ async function main() {
       throw new Error("Could not parse upload filename.");
     }
     const onDisk = await stat(getUploadFilePath(filename));
-    console.log(`On-disk size: ${(onDisk.size / 1024).toFixed(1)} KB`);
-    // Noise JPEGs compress poorly; still require a large shrink vs the ~40MB input.
-    if (onDisk.size > 3 * 1024 * 1024) {
+    console.log(`On-disk size: ${(onDisk.size / 1024 / 1024).toFixed(1)} MB`);
+    if (onDisk.size !== size) {
       throw new Error(
-        `Transcoded file too large: ${onDisk.size} bytes (expected <3MB)`,
+        `On-disk size ${onDisk.size} does not match original ${size}`,
       );
     }
-    if (onDisk.size >= size * 0.1) {
-      throw new Error(
-        `Transcoded file did not shrink enough: ${onDisk.size} vs original ${size}`,
-      );
+    const diskBytes = await readFile(getUploadFilePath(filename));
+    const originalHash = createHash("sha256").update(fileBytes).digest("hex");
+    const diskHash = createHash("sha256").update(diskBytes).digest("hex");
+    if (originalHash !== diskHash) {
+      throw new Error("On-disk file is not byte-identical to the upload.");
     }
 
     console.log("\n=== Step 6: Verify uploaded file is reachable ===");
@@ -243,8 +244,8 @@ async function main() {
       throw new Error(`GET ${fullUrl} → ${getRes.status}`);
     }
     const contentType = getRes.headers.get("content-type") || "";
-    if (!contentType.includes("image/webp")) {
-      throw new Error(`Expected image/webp, got: ${contentType}`);
+    if (!contentType.includes("image/jpeg")) {
+      throw new Error(`Expected image/jpeg, got: ${contentType}`);
     }
     console.log(`GET ${fullUrl} → ${getRes.status} (${contentType}) ✓`);
 

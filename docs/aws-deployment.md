@@ -53,7 +53,7 @@ Ephemeral container disk is not suitable for durable uploads. Mount a volume and
 
 **Upload volume permissions:** the container runs as user `nextjs` (uid **1001**). The mounted `UPLOAD_DIR` must be writable by that user, or every admin upload returns 500.
 
-**Task memory:** the example Fargate task uses **1024 MB**, which is enough because uploads are transcoded to WebP (≤1920px) before they are stored — originals are never kept on disk. 2GB is nicer under concurrent traffic but not required for this design.
+**Task memory:** uploads are stored as original bytes (JPEG/PNG/WebP/SVG, up to 50MB). The example Fargate task uses **1024 MB**, which is enough for validation and serving; **2GB** is nicer under concurrent large uploads.
 
 **Leftover Vercel Blob URLs:** if any MySQL row still points at `*.blob.vercel-storage.com` (e.g. Whimsy Beauty gallery), re-upload that image in admin when convenient. The app renders those URLs unoptimized so the page does not crash, but the Blob host is no longer part of the stack.
 

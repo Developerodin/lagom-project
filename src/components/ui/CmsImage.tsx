@@ -2,8 +2,8 @@ import Image, { type ImageProps } from "next/image";
 import { shouldSkipImageOptimizer } from "@/lib/uploaded-src";
 
 /**
- * next/image for CMS/user uploads. Raster `/api/uploads` go through the
- * optimizer; SVGs and leftover Vercel Blob URLs stay unoptimized.
+ * next/image for CMS/user uploads. `/api/uploads` and leftover Vercel
+ * Blob URLs stay unoptimized so the browser receives original bytes.
  */
 export function CmsImage(props: ImageProps) {
   const src = typeof props.src === "string" ? props.src : null;

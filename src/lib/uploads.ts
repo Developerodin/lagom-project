@@ -15,8 +15,6 @@ export const ALLOWED_CONTENT_TYPES = [...ALLOWED_TYPES.keys()];
 
 export const MAX_BYTES = 50 * 1024 * 1024;
 const LOCAL_URL_PREFIX = "/api/uploads/";
-const MAX_LONG_EDGE = 1920;
-const WEBP_QUALITY = 82;
 /** Cap decode size so a pathological file cannot OOM the task. */
 const LIMIT_INPUT_PIXELS = 40_000_000;
 
@@ -46,9 +44,9 @@ function makeFilename(extension: string) {
 }
 
 /**
- * Persist an admin upload. Raster images are resized to max 1920px and
- * written as WebP; SVGs are stored as-is. Fail closed: never write the
- * original if Sharp cannot process the raster.
+ * Persist an admin upload as original bytes. Sharp is used only to
+ * validate rasters and read width/height; SVGs are stored as-is.
+ * Fail closed: never write a raster if Sharp cannot read it.
  */
 export async function saveUpload(file: File): Promise<SaveUploadResult> {
   const extension = ALLOWED_TYPES.get(file.type);
@@ -76,38 +74,32 @@ export async function saveUpload(file: File): Promise<SaveUploadResult> {
     };
   }
 
-  let processed: Buffer;
   let width: number | null = null;
   let height: number | null = null;
 
   try {
-    const pipeline = sharp(buffer, {
+    const info = await sharp(buffer, {
       failOn: "error",
       limitInputPixels: LIMIT_INPUT_PIXELS,
-    })
-      .rotate()
-      .resize({
-        width: MAX_LONG_EDGE,
-        height: MAX_LONG_EDGE,
-        fit: "inside",
-        withoutEnlargement: true,
-      })
-      .webp({ quality: WEBP_QUALITY });
-
-    const { data, info } = await pipeline.toBuffer({ resolveWithObject: true });
-    processed = data;
+    }).metadata();
     width = info.width ?? null;
     height = info.height ?? null;
   } catch (error) {
     const message =
-      error instanceof Error ? error.message : "Could not process image.";
+      error instanceof Error ? error.message : "Could not read image.";
     throw new UploadError(
       `Image could not be processed. Use a valid JPEG, PNG, or WebP under 50MB. (${message})`,
     );
   }
 
-  const filename = makeFilename("webp");
-  await writeFile(getUploadFilePath(filename), processed);
+  if (!width || !height) {
+    throw new UploadError(
+      "Image could not be processed. Use a valid JPEG, PNG, or WebP under 50MB.",
+    );
+  }
+
+  const filename = makeFilename(extension);
+  await writeFile(getUploadFilePath(filename), buffer);
 
   return {
     url: `${LOCAL_URL_PREFIX}${filename}`,

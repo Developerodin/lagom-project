@@ -5,7 +5,7 @@ import { getUploadFilePath } from "@/lib/uploads";
 const LOCAL_UPLOAD_PREFIX = "/api/uploads/";
 
 /**
- * Read width/height from a same-origin raster on disk so next/image can
+ * Read width/height from a same-origin raster on disk so CMS images can
  * reserve the file's natural aspect ratio. Returns null for remote URLs,
  * SVGs without size, or missing files.
  */

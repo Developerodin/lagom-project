@@ -26,7 +26,7 @@ function validateFile(file: File) {
 
 /**
  * Upload a file to disk via FormData (local + AWS UPLOAD_DIR).
- * Raster files are transcoded server-side; response includes processed dims.
+ * Originals are stored unchanged; raster responses include intrinsic dims.
  */
 export async function adminUploadFile(file: File): Promise<AdminUploadResult> {
   validateFile(file);

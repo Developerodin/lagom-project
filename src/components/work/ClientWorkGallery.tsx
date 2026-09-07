@@ -32,6 +32,7 @@ export function ClientWorkGallery({ images }: { images: GalleryImage[] }) {
               height={image.height}
               sizes="100vw"
               loading="lazy"
+              fetchPriority="low"
               decoding="async"
               className={styles.image}
             />
@@ -41,6 +42,7 @@ export function ClientWorkGallery({ images }: { images: GalleryImage[] }) {
               src={image.imageUrl}
               alt={image.alt}
               loading="lazy"
+              fetchPriority="low"
               decoding="async"
               className={styles.image}
             />

@@ -117,7 +117,7 @@ test.describe.serial("Work upload flow", () => {
     expect(res.status()).toBe(200);
     const body = await res.json();
     expect(body.url).toBeTruthy();
-    expect(body.url).toMatch(/\.webp$/);
+    expect(body.url).toMatch(/\.jpg$/);
     expect(typeof body.width).toBe("number");
     expect(typeof body.height).toBe("number");
     heroImageUrl = body.url;
@@ -169,8 +169,8 @@ test.describe.serial("Work upload flow", () => {
 
     const heroSrc = await heroImg.getAttribute("src");
     expect(heroSrc).toBeTruthy();
-    // Raster disk uploads should go through next/image optimizer.
-    expect(heroSrc!).toMatch(/\/_next\/image/);
+    // CMS uploads are served as original bytes, not via next/image.
+    expect(heroSrc!).not.toMatch(/\/_next\/image/);
     expect(decodeURIComponent(heroSrc!)).toMatch(/\/api\/uploads\//);
 
     const optimized = await page.request.get(
